@@ -85,10 +85,10 @@ func init() {
 		// Dark:  "#3C3C3C",
 		Dark: "239",
 	})
-	baseHelp.Styles.Ellipsis = baseHelp.Styles.ShortSeparator.Copy()
-	baseHelp.Styles.FullKey = baseHelp.Styles.ShortKey.Copy()
-	baseHelp.Styles.FullDesc = baseHelp.Styles.ShortDesc.Copy()
-	baseHelp.Styles.FullSeparator = baseHelp.Styles.ShortSeparator.Copy()
+	baseHelp.Styles.Ellipsis = baseHelp.Styles.ShortSeparator
+	baseHelp.Styles.FullKey = baseHelp.Styles.ShortKey
+	baseHelp.Styles.FullDesc = baseHelp.Styles.ShortDesc
+	baseHelp.Styles.FullSeparator = baseHelp.Styles.ShortSeparator
 
 	if _, ok := os.LookupEnv("KONSOLE_VERSION"); ok {
 		isKonsole = true

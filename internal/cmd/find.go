@@ -27,9 +27,10 @@ type findOptions struct {
 	modeBy    trash.ModeByType
 
 	// do options
-	doRemove  bool
-	doRestore bool
-	force     bool
+	doRemove    bool
+	doRestore   bool
+	force       bool
+	interactive bool
 
 	dayNew int // unit day
 	dayOld int
@@ -131,6 +132,7 @@ full:
     Case sensitive.`)
 	cmd.Flags().BoolVar(&root.opts.doRemove, "rm", false, "Do remove PERMANENTLY")
 	cmd.Flags().BoolVar(&root.opts.doRestore, "restore", false, "Do restore")
+	cmd.Flags().BoolVarP(&root.opts.interactive, "interactive", "i", false, "Require confirmation for --rm or --restore (requires terminal input and output)")
 	cmd.Flags().BoolVarP(&root.opts.force, "force", "f", false, `Always do --rm or --restore without confirmation prompt
 This is not necessary if running outside of a terminal`)
 	cmd.Flags().IntVar(&root.opts.dayNew, "day-new", 0, "Filter by deletion date (within X day)")
@@ -155,6 +157,7 @@ For $HOME trash only:
 `)
 
 	cmd.MarkFlagsMutuallyExclusive("rm", "restore")
+	cmd.MarkFlagsMutuallyExclusive("force", "interactive")
 	cmd.MarkFlagsMutuallyExclusive("directory", "cwd")
 	cmd.MarkFlagsMutuallyExclusive("day-new", "day-old")
 	cmd.MarkFlagsMutuallyExclusive("size-large", "size-small")
@@ -172,6 +175,10 @@ For $HOME trash only:
 
 func findCmdRun(args []string, opts findOptions) error {
 	slog.Debug("starting find", "args", args, "doRemove", opts.doRemove, "doRestore", opts.doRestore)
+
+	if opts.interactive && (opts.doRemove || opts.doRestore) && !isTerminal {
+		return errors.New("--interactive requires a terminal on stdin and stdout")
+	}
 
 	if err := checkOptRestoreTo(&opts.restoreTo); err != nil {
 		return err
