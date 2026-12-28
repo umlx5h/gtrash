@@ -64,7 +64,7 @@ func newRestoreCmd() *restoreCmd {
 
 	cmd.Flags().StringVarP(&root.opts.directory, "directory", "d", "", "Filter by directory")
 	cmd.Flags().BoolVarP(&root.opts.cwd, "cwd", "c", false, "Filter by current working directory")
-	cmd.Flags().StringVar(&root.opts.restoreTo, "restore-to", "", "Restore to this path instead of original path")
+	cmd.Flags().StringVar(&root.opts.restoreTo, "restore-to", "", "Restore directly into this directory using the original file name")
 	cmd.Flags().BoolVarP(&root.opts.force, "force", "f", false, `Always execute without confirmation prompt
 This is not necessary if running outside of a terminal`)
 
@@ -152,12 +152,20 @@ func checkOptRestoreTo(restoreTo *string) error {
 	return nil
 }
 
-func checkRestoreDup(files []trash.File) error {
+func restoreDestination(originalPath, restoreTo string) string {
+	if restoreTo == "" {
+		return originalPath
+	}
+	return filepath.Join(restoreTo, filepath.Base(originalPath))
+}
+
+func checkRestoreDup(files []trash.File, restoreTo string) error {
 	// Detect and abort duplicate restore destinations
 	fileByPath := make(map[string][]trash.File)
 
 	for _, f := range files {
-		fileByPath[f.OriginalPath] = append(fileByPath[f.OriginalPath], f)
+		path := restoreDestination(f.OriginalPath, restoreTo)
+		fileByPath[path] = append(fileByPath[path], f)
 	}
 
 	var conflicted bool
@@ -177,7 +185,7 @@ func checkRestoreDup(files []trash.File) error {
 
 func doRestore(files []trash.File, restoreTo string, prompt bool) error {
 	if !prompt {
-		if err := checkRestoreDup(files); err != nil {
+		if err := checkRestoreDup(files, restoreTo); err != nil {
 			return err
 		}
 	}
@@ -208,17 +216,13 @@ func doRestore(files []trash.File, restoreTo string, prompt bool) error {
 	)
 
 	for _, file := range files {
-		// option to change the restore destination.
-		restorePath := file.OriginalPath
-		if restoreTo != "" {
-			restorePath = filepath.Join(restoreTo, file.OriginalPath)
-		}
+		restorePath := restoreDestination(file.OriginalPath, restoreTo)
 
 		// Check to see if the file already exists in the destination path.
 		// This is necessary because rename(2) overwrites the file.
 		if _, err := os.Lstat(restorePath); err == nil {
 			if !prompt {
-				glog.Errorf("cannot restore %q: restore path already exists\n", file.OriginalPath)
+				glog.Errorf("cannot restore %q: restore path already exists\n", restorePath)
 				failed = append(failed, file)
 				continue
 			}
@@ -228,7 +232,7 @@ func doRestore(files []trash.File, restoreTo string, prompt bool) error {
 					choice = []string{"new-name", "skip", "repeat-prev", "quit"}
 				}
 				// TODO: Make the message easy to understand
-				selected, err = tui.ChoicePrompt(fmt.Sprintf("Conflicted restore path %q\n\tPlease choose one of the following: ", file.OriginalPath), choice)
+				selected, err = tui.ChoicePrompt(fmt.Sprintf("Conflicted restore path %q\n\tPlease choose one of the following: ", restorePath), choice)
 				if err != nil {
 					return err
 				}
