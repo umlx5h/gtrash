@@ -145,7 +145,7 @@ The folder size is cached, so it will run faster the next time.
 `)
 	cmd.Flags().BoolVar(&root.opts.showTrashPath, "show-trashpath", false, "Show trash path")
 	cmd.Flags().BoolVarP(&root.opts.reverse, "reverse", "r", false, "Reverse sort order (default: ascending)")
-	cmd.Flags().StringVar(&root.opts.restoreTo, "restore-to", "", "Restore to this path instead of original path")
+	cmd.Flags().StringVar(&root.opts.restoreTo, "restore-to", "", "Restore directly into this directory using the original file name")
 	cmd.Flags().IntVarP(&root.opts.last, "last", "n", 0, "Show n last files")
 	cmd.Flags().StringVar(&root.opts.trashDir, "trash-dir", "", `Specify a full path if you want to search only a specific trash can
 By default, all trash cans are searched.
